@@ -16,22 +16,22 @@ const paymentMethods = [
   {
     data: payments.instapay,
     className: "logo-instapay",
-    logoImg: "instapay_logo.png"
+    logoImg: "instapay_logo.webp"
   },
   {
     data: payments.vodafoneCash,
     className: "logo-vodafone",
-    logoImg: "vodafone_cash_logo.png"
+    logoImg: "vodafone_cash_logo.webp"
   },
   {
     data: payments.vodafoneCash2,
     className: "logo-vodafone",
-    logoImg: "vodafone_cash_logo.png"
+    logoImg: "vodafone_cash_logo.webp"
   },
   {
     data: payments.cibBank,
     className: "logo-bank",
-    logoImg: "cib_bank_logo.png"
+    logoImg: "cib_bank_logo.webp"
   }
 ];
 
@@ -261,7 +261,9 @@ function renderCibFallback(cardElement, options = {}) {
   }
 
   if (actionsEl && doc && typeof doc.createElement === "function") {
-    actionsEl.innerHTML = "";
+    while (actionsEl.firstChild) {
+      actionsEl.removeChild(actionsEl.firstChild);
+    }
 
     if (options.mode === "ios" && options.appStoreUrl) {
       const storeLink = doc.createElement("a");
@@ -544,10 +546,77 @@ async function handleCibInstaPayClick(event, payment, options = {}) {
   }
 }
 
+/**
+ * معالجة زر فودافون كاش (لكلا المحفظتين vodafoneCash و vodafoneCash2):
+ * - على iOS: نسخ الرقم تلقائيًا + Toast قبل التوجيه لرابط vf.eg
+ * - على Android: فتح الرابط في نفس التبويب لتقليل التبويبات الوسيطة
+ * - على Desktop: سلوك الرابط الافتراضي في تبويب جديد
+ */
+async function handleVodafoneCashClick(event, payment, options = {}) {
+  const safePayment = payment || {};
+  const deviceContext = options.deviceContext || getDeviceContext(options.env);
+
+  if (!deviceContext.isIOS) {
+    return {
+      platform: deviceContext.platform,
+      copied: false,
+      navigated: false,
+      targetUrl: safePayment.appUrl || null
+    };
+  }
+
+  if (event && typeof event.preventDefault === "function") {
+    event.preventDefault();
+  }
+
+  const copyFn = options.copyFn || writeToClipboard;
+  const notify = options.notify || showToast;
+  const navigate =
+    options.navigate ||
+    ((url) => {
+      window.location.href = url;
+    });
+
+  let copied = false;
+  if (safePayment.account) {
+    try {
+      copied = Boolean(await copyFn(safePayment.account));
+    } catch (_err) {
+      copied = false;
+    }
+  }
+
+  notify(
+    copied
+      ? `تم نسخ رقم المحفظة (${safePayment.account}) ✓ — جارٍ التوجيه إلى فودافون كاش...`
+      : "جارٍ التوجيه إلى فودافون كاش...",
+    2500
+  );
+
+  if (safePayment.appUrl) {
+    navigate(safePayment.appUrl);
+    return {
+      platform: "ios",
+      copied,
+      navigated: true,
+      targetUrl: safePayment.appUrl
+    };
+  }
+
+  return {
+    platform: "ios",
+    copied,
+    navigated: false,
+    targetUrl: null
+  };
+}
+
 const container = document.getElementById("paymentCardsList");
 const template = document.getElementById("paymentCardTemplate");
 
 if (container && template) {
+  const currentDevice = getDeviceContext();
+
   paymentMethods.forEach((method) => {
     const payment = method.data;
     if (!payment || !payment.account) return;
@@ -563,6 +632,7 @@ if (container && template) {
     const cardSection = fragment.querySelector(".payment-card");
     const logoBox = fragment.querySelector(".payment-logo");
     const logo = fragment.querySelector(".payment-logo img");
+    const accountBox = fragment.querySelector(".account-box");
     const actions = fragment.querySelector(".payment-actions");
     const copyButton = fragment.querySelector(".btn-copy");
     const copyLabelEl = copyButton.querySelector(".btn-label");
@@ -577,6 +647,7 @@ if (container && template) {
     logoBox.classList.add(method.className);
     logo.src = payment.logo || method.logoImg;
     logo.alt = payment.label;
+    logo.decoding = "async";
     fragment.querySelector(".payment-name").textContent = payment.label;
     fragment.querySelector(".payment-note").textContent =
       payment.note || "تحويل إلكتروني";
@@ -584,9 +655,30 @@ if (container && template) {
       payment.nameHolder || "الحساب الرسمي";
     fragment.querySelector(".account-number").textContent = payment.account;
 
-    copyButton.addEventListener("click", () =>
-      copyText(payment.account, copyButton, defaultCopyLabel)
-    );
+    const triggerCopy = () =>
+      copyText(payment.account, copyButton, defaultCopyLabel);
+
+    copyButton.addEventListener("click", triggerCopy);
+
+    if (accountBox) {
+      accountBox.setAttribute("tabindex", "0");
+      accountBox.setAttribute("role", "button");
+      accountBox.setAttribute(
+        "aria-label",
+        `نسخ رقم ${payment.label}: ${payment.account}`
+      );
+      accountBox.dataset.analyticsEvent = `${analyticsMethodName}_box_copy_click`;
+      accountBox.addEventListener("click", triggerCopy);
+      accountBox.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          triggerCopy();
+        }
+      });
+    }
+
+    const isVodafoneCash =
+      payment.id === "vodafoneCash" || payment.id === "vodafoneCash2";
 
     if (payment.appUrl) {
       const isCustomScheme =
@@ -596,7 +688,7 @@ if (container && template) {
 
       appLink.href = payment.appUrl;
 
-      if (isCustomScheme) {
+      if (isCustomScheme || (isVodafoneCash && currentDevice.isAndroid)) {
         appLink.removeAttribute("target");
         appLink.removeAttribute("rel");
       } else {
@@ -613,6 +705,10 @@ if (container && template) {
       if (payment.id === "cibBank") {
         appLink.addEventListener("click", (e) =>
           handleCibInstaPayClick(e, payment, { cardElement: cardSection })
+        );
+      } else if (isVodafoneCash) {
+        appLink.addEventListener("click", (e) =>
+          handleVodafoneCashClick(e, payment)
         );
       }
     } else {

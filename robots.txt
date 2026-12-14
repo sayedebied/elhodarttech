@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sayedebied.github.io/elhodarttech/sitemap.xml

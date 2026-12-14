@@ -36,7 +36,8 @@ const jsFiles = [
   "index.js",
   "contact.js",
   "payment.js",
-  "analytics.js"
+  "analytics.js",
+  "sw.js"
 ];
 
 jsFiles.forEach((file) => {
@@ -171,7 +172,7 @@ htmlFiles.forEach((file) => {
 
 // فحص مراجع الصور في settings.js
 const settingsCode = fs.readFileSync("settings.js", "utf8");
-const assetMatches = settingsCode.match(/["']([a-zA-Z0-9_\-\/]+\.(?:png|jpg|jpeg|svg|vcf))["']/g) || [];
+const assetMatches = settingsCode.match(/["']([a-zA-Z0-9_\-\/]+\.(?:png|jpg|jpeg|webp|svg|vcf))["']/g) || [];
 assetMatches.forEach((m) => {
   const clean = m.replace(/["']/g, "");
   referencedFiles.add(clean);
@@ -289,11 +290,74 @@ if (vcfExists) {
   assert(vcfContent.includes("END:VCARD"), "ينتهي بـ END:VCARD");
   assert(vcfContent.includes("VERSION:3.0"), "يدعم الإصدار 3.0");
   assert(vcfContent.includes("CHARSET=UTF-8"), "يدعم ترميز UTF-8 للنصوص العربية");
-  assert(vcfContent.includes("01007802888"), "يتضمن رقم المبيعات");
-  assert(vcfContent.includes("01115905060"), "يتضمن رقم الدعم");
-  assert(vcfContent.includes("01009770070"), "يتضمن رقم الإدارة");
+  assert(vcfContent.includes("N;CHARSET=UTF-8:;مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech;;;"), "يتضمن حقل N: الإلزامي لتوافق iOS و RFC 2426");
+  assert(vcfContent.includes("+201007802888"), "يتضمن رقم المبيعات بصيغة E.164");
+  assert(vcfContent.includes("+201115905060"), "يتضمن رقم الدعم بصيغة E.164");
+  assert(vcfContent.includes("+201009770070"), "يتضمن رقم الإدارة بصيغة E.164");
   assert(vcfContent.includes("PHOTO;ENCODING=b;TYPE=JPEG:"), "يتضمن صورة الشعار المعتمدة");
 }
+
+// --------------------------------------------------------------------
+// 10. فحص طبقة الإنتاج (SEO / OG / JSON-LD / PWA / SW / CSP / الأمان)
+// --------------------------------------------------------------------
+console.log("\n10. فحص طبقة الإنتاج (SEO + PWA + Service Worker + CSP + الأمان):");
+
+["og-image.jpg", "manifest.json", "sw.js", "robots.txt", "sitemap.xml"].forEach((f) => {
+  assert(fs.existsSync(f), `وجود ملف الإنتاج: ${f}`);
+});
+
+const swContent = fs.readFileSync("sw.js", "utf8");
+const swVersionMatch = swContent.match(/const\s+CACHE_VERSION\s*=\s*["']([^"']+)["']/);
+const expectedVersion = swVersionMatch ? swVersionMatch[1] : "";
+assert(Boolean(expectedVersion), `تحديد رقم إصدار الكاش الموحد في sw.js (${expectedVersion})`);
+
+// فحص تطابق PRECACHE_URLS مع الملفات الموجودة على القرص
+const precacheBlockMatch = swContent.match(/const\s+PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
+const precacheEntries = precacheBlockMatch
+  ? Array.from(precacheBlockMatch[1].matchAll(/["'`]([^"'`]+)["'`]/g)).map((m) =>
+      m[1].replace(/\$\{CACHE_VERSION\}/g, expectedVersion)
+    )
+  : [];
+
+assert(precacheEntries.length >= 10, "تحديد قائمة PRECACHE_URLS في sw.js");
+precacheEntries.forEach((entry) => {
+  if (entry === "./") return;
+  const cleanPath = entry.replace(/^\.\//, "").split("?")[0];
+  assert(fs.existsSync(cleanPath), `ملف PRECACHE_URLS موجود على القرص: ${cleanPath}`);
+});
+
+// فحص توحيد ?v= ووسوم OG و canonical و CSP في الصفحات الثلاث
+htmlFiles.forEach((file) => {
+  const html = fs.readFileSync(file, "utf8");
+  const versionMatches = Array.from(html.matchAll(/\?v=([0-9.]+)/g)).map((m) => m[1]);
+  const allUnified = versionMatches.length > 0 && versionMatches.every((v) => v === expectedVersion);
+  assert(allUnified, `توحيد إصدار الكاش (?v=${expectedVersion}) في ${file}`);
+  assert(html.includes('rel="canonical"') && html.includes("sayedebied.github.io/elhodarttech"), `وجود وسم canonical بالرابط الرسمي في ${file}`);
+  assert(html.includes('property="og:image"') && html.includes("og-image.jpg"), `وجود وسوم Open Graph في ${file}`);
+  assert(html.includes('name="twitter:card"'), `وجود وسوم Twitter Card في ${file}`);
+  assert(html.includes('rel="manifest"'), `ربط manifest.json في ${file}`);
+  assert(
+    html.includes("worker-src 'self'") &&
+      html.includes("manifest-src 'self'") &&
+      html.includes("upgrade-insecure-requests"),
+    `تحديث سياسة CSP لدعم PWA و HTTPS في ${file}`
+  );
+});
+
+assert(indexHtml.includes('type="application/ld+json"') && indexHtml.includes("ElectricalContractor"), "وجود بيانات JSON-LD المهيكلة في index.html");
+assert(!indexHtml.includes('href="#"'), "عدم وجود روابط فارغة href=\"#\" في index.html");
+assert(!contactHtml.includes('href="#"'), "عدم وجود روابط فارغة href=\"#\" في contact.html");
+assert(!paymentHtml.includes("approved-logo-symbol-square.png"), "إزالة الشعار الثقيل من قالب payment.html");
+
+const contactJsCode = fs.readFileSync("contact.js", "utf8");
+assert(!contactJsCode.includes('setAttribute("target", "_blank")'), "إزالة target=\"_blank\" من تنزيل contact.vcf لتوافق iOS");
+
+// فحص الأمان الصارم: عدم وجود innerHTML أو outerHTML أو eval
+jsFiles.forEach((file) => {
+  const code = fs.readFileSync(file, "utf8");
+  const hasUnsafe = /\b(?:innerHTML|outerHTML)\b|\beval\s*\(/.test(code);
+  assert(!hasUnsafe, `خلو ${file} من innerHTML / outerHTML / eval`);
+});
 
 // --------------------------------------------------------------------
 // 9. فحص التنظيف التقني (عدم وجود بقايا الكود القديم غير المستخدم)

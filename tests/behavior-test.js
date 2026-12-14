@@ -37,6 +37,7 @@ assert(!!config, "تحميل كائن SITE_CONFIG بنجاح");
 assert(config.whatsapp === "201009770070", "رقم واتساب صحيح للرابط الدولي");
 assert(config.phone === "01009770070", "رقم الهاتف الأساسي صحيح");
 assert(config.mapsUrl.includes("maps.app.goo.gl"), "رابط خرائط جوجل صحيح");
+assert(config.analyticsId === "G-TJMBJ7XQHZ", "معرف Google Analytics (G-TJMBJ7XQHZ) مهيأ بشكل صحيح");
 
 // 2. فحص روابط واتساب المولدة وفروع كارت الواتساب
 const msg = encodeURIComponent(config.whatsappMessage);
@@ -106,11 +107,43 @@ assert(css.includes("min-height: 44px") || css.includes("min-height: 48px"), "أ
 
 // 7. فحص سلامة ملف vCard والتنقل
 const vcf = fs.readFileSync("contact.vcf", "utf8");
+assert(vcf.includes("N;CHARSET=UTF-8:;مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech;;;"), "حقل N: الإلزامي موجود في vCard");
 assert(vcf.includes("FN;CHARSET=UTF-8:مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech"), "اسم vCard العربي سليم");
-assert(vcf.includes("TEL;TYPE=WORK,VOICE:01007802888"), "رقم المبيعات سليم في vCard");
-assert(vcf.includes("TEL;TYPE=WORK,VOICE:01115905060"), "رقم خدمة العملاء سليم في vCard");
-assert(vcf.includes("TEL;TYPE=WORK,VOICE:01009770070"), "رقم الإدارة سليم في vCard");
-assert(vcf.includes("TEL;TYPE=CELL,VOICE,MSG:+201009770070"), "رقم الواتساب سليم في vCard");
+assert(vcf.includes("TEL;TYPE=WORK,VOICE:+201007802888"), "رقم المبيعات سليم بصيغة E.164 في vCard");
+assert(vcf.includes("TEL;TYPE=WORK,VOICE:+201115905060"), "رقم خدمة العملاء سليم بصيغة E.164 في vCard");
+assert(vcf.includes("TEL;TYPE=WORK,VOICE:+201009770070"), "رقم الإدارة سليم بصيغة E.164 في vCard");
+assert(vcf.includes("TEL;TYPE=CELL,VOICE,MSG:+201009770070"), "رقم الواتساب سليم بصيغة E.164 في vCard");
+
+// 7.1 اختبارات دوال site-common.js (toE164 / toWaNumber / Android WhatsApp Intent)
+const siteCommonCode = fs.readFileSync("site-common.js", "utf8");
+const commonSandbox = {
+  SITE_CONFIG: config,
+  window: { addEventListener() {}, setInterval() {} },
+  document: { getElementById() { return null; }, querySelectorAll() { return []; } },
+  navigator: { userAgent: "" }
+};
+commonSandbox.globalThis = commonSandbox;
+vm.createContext(commonSandbox);
+vm.runInContext(siteCommonCode + "\n;globalThis.SITE = SITE;", commonSandbox);
+const SITE_API = commonSandbox.SITE;
+
+assert(SITE_API.toE164("01007802888") === "+201007802888", "تحويل رقم محلي إلى E.164 عبر toE164");
+assert(SITE_API.toE164("+201009770070") === "+201009770070", "الحفاظ على رقم E.164 الجاهز في toE164");
+assert(SITE_API.toWaNumber("01115905060") === "201115905060", "تحويل الرقم لصيغة واتساب عبر toWaNumber");
+
+const androidWaUrl = SITE_API.buildWhatsAppUrl("01009770070", "مرحبا", {
+  userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8)"
+});
+assert(
+  androidWaUrl.startsWith("intent://send?phone=201009770070&text=") &&
+    androidWaUrl.includes("#Intent;scheme=whatsapp;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F201009770070"),
+  "بناء رابط Android WhatsApp Chooser Intent بشكل صحيح مع fallback"
+);
+
+const iosWaUrl = SITE_API.buildWhatsAppUrl("01009770070", "مرحبا", {
+  userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X)"
+});
+assert(iosWaUrl.startsWith("https://wa.me/201009770070?text="), "استخدام https://wa.me على iOS و Desktop");
 
 // 8. اختبارات سلوكية حقيقية لزر CIB InstaPay وتوقيت الحدث والتنظيف
 console.log("\n--- اختبارات سلوك زر CIB InstaPay (Android / iOS / Desktop) ---");
@@ -145,6 +178,14 @@ function createMockElement(tagName, ownerDocument) {
       child.parentElement = this;
       this.children.push(child);
       return child;
+    },
+    removeChild(child) {
+      this.children = this.children.filter((c) => c !== child);
+      child.parentElement = null;
+      return child;
+    },
+    get firstChild() {
+      return this.children.length > 0 ? this.children[0] : null;
     },
     remove() {
       if (this.parentElement) {
@@ -281,7 +322,7 @@ function createPaymentSandbox() {
   vm.createContext(paymentSandbox);
   vm.runInContext(
     paymentJsCode +
-      "\n;globalThis.exportsForTest = { getDeviceContext, resolveCibNavigationPlan, renderCibFallback, handleCibInstaPayClick, cleanupActiveCibAttempt, writeToClipboard };",
+      "\n;globalThis.exportsForTest = { getDeviceContext, resolveCibNavigationPlan, renderCibFallback, handleCibInstaPayClick, handleVodafoneCashClick, cleanupActiveCibAttempt, writeToClipboard };",
     paymentSandbox
   );
 
@@ -526,6 +567,51 @@ function createPaymentSandbox() {
   assert(
     failedClipboardToasts.length === 1 && !failedClipboardToasts[0].includes("تم نسخ"),
     "عدم ادعاء نجاح النسخ التلقائي في حال فشل Clipboard API"
+  );
+
+  // 8.7: اختبار فودافون كاش على iOS (نسخ تلقائي + Toast + توجيه لـ vf.eg) لكلا المحفظتين
+  for (const vfKey of ["vodafoneCash", "vodafoneCash2"]) {
+    const vfPayment = config.payments[vfKey];
+    const vfCopied = [];
+    const vfNavs = [];
+    const vfToasts = [];
+    const vfEvent = {
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      }
+    };
+
+    const vfRes = await api.handleVodafoneCashClick(vfEvent, vfPayment, {
+      env: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X)", platform: "iPhone", maxTouchPoints: 5 },
+      copyFn: async (acc) => {
+        vfCopied.push(acc);
+        return true;
+      },
+      navigate: (url) => vfNavs.push(url),
+      notify: (msg) => vfToasts.push(msg)
+    });
+
+    assert(
+      vfEvent.defaultPrevented === true &&
+        vfCopied.length === 1 &&
+        vfCopied[0] === vfPayment.account &&
+        vfNavs.length === 1 &&
+        vfNavs[0] === vfPayment.appUrl &&
+        vfToasts.length === 1 &&
+        vfRes.copied === true &&
+        vfRes.navigated === true,
+      `معالجة فودافون كاش (${vfKey}) على iOS: نسخ الرقم + Toast + توجيه لـ vf.eg`
+    );
+  }
+
+  // 8.8: فحص دعم النسخ عند الضغط على .account-box ولوحة المفاتيح في payment.js
+  const paymentJsSource = fs.readFileSync("payment.js", "utf8");
+  assert(
+    paymentJsSource.includes('accountBox.setAttribute("tabindex", "0")') &&
+      paymentJsSource.includes('accountBox.setAttribute("role", "button")') &&
+      paymentJsSource.includes('accountBox.addEventListener("keydown"'),
+    "تفعيل النسخ عند الضغط على .account-box وبالكيبورد (Enter/Space) مع aria-label"
   );
 
   console.log("\n=======================================================");

@@ -1,0 +1,25 @@
+{
+  "name": "مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech",
+  "short_name": "ElHoda & RT Tech",
+  "description": "البوابة الإلكترونية الرسمية لمؤسسة سيد عبيد المتكاملة ElHoda & RT Tech - حلول الكهرباء والإضاءة والأنظمة الذكية والمراقبة، قنوات التواصل، ووسائل الدفع والتحويل.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#0b1a3d",
+  "theme_color": "#0b1a3d",
+  "icons": [
+    {
+      "src": "client_assets/logo/favicon-64x64.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "client_assets/logo/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

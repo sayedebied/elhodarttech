@@ -28,13 +28,31 @@ if (googleReviewBtn) {
   }
 }
 
-const encodedMessage = encodeURIComponent(
-  config.whatsappMessage || "السلام عليكم كنت حابب أستفسر عن"
-);
+// ربط كارت أرقام الاتصال #phonesList ديناميكيًا بـ SITE_CONFIG.phones
+const phonesListEl = document.getElementById("phonesList");
+if (phonesListEl && Array.isArray(config.phones) && config.phones.length > 0) {
+  const existingBranches = phonesListEl.querySelectorAll(".call-branch");
+  config.phones.forEach((phoneItem, index) => {
+    const branchEl = existingBranches[index];
+    if (!branchEl || !phoneItem || !phoneItem.number) return;
+
+    const e164 = SITE.toE164(phoneItem.number);
+    branchEl.href = `tel:${e164}`;
+    if (phoneItem.id) {
+      branchEl.dataset.analyticsEvent = `phone_${phoneItem.id}_click`;
+    }
+    const roleEl = branchEl.querySelector(".branch-role");
+    const numEl = branchEl.querySelector(".branch-number");
+    if (roleEl && phoneItem.label) roleEl.textContent = phoneItem.label;
+    if (numEl) numEl.textContent = phoneItem.number;
+  });
+}
+
+const waMessage = config.whatsappMessage || "السلام عليكم كنت حابب أستفسر عن";
 
 const whatsappBtn = document.getElementById("whatsappOrderBtn");
 if (whatsappBtn && config.whatsapp) {
-  whatsappBtn.href = `https://wa.me/${config.whatsapp}?text=${encodedMessage}`;
+  SITE.applyWhatsAppLink(whatsappBtn, config.whatsapp, waMessage);
 }
 
 const whatsappBranchesMap = {
@@ -45,9 +63,9 @@ const whatsappBranchesMap = {
 if (Array.isArray(config.whatsappBranches)) {
   config.whatsappBranches.forEach((branch) => {
     const branchEl = whatsappBranchesMap[branch.id];
-    if (!branchEl || !branch.whatsapp) return;
+    if (!branchEl || !(branch.whatsapp || branch.number)) return;
 
-    branchEl.href = `https://wa.me/${branch.whatsapp}?text=${encodedMessage}`;
+    SITE.applyWhatsAppLink(branchEl, branch.whatsapp || branch.number, waMessage);
     const roleEl = branchEl.querySelector(".branch-role");
     const numEl = branchEl.querySelector(".branch-number");
     if (roleEl && branch.label) roleEl.textContent = branch.label;
@@ -55,10 +73,10 @@ if (Array.isArray(config.whatsappBranches)) {
   });
 } else {
   if (whatsappBranchesMap.sales) {
-    whatsappBranchesMap.sales.href = `https://wa.me/201007802888?text=${encodedMessage}`;
+    SITE.applyWhatsAppLink(whatsappBranchesMap.sales, "201007802888", waMessage);
   }
   if (whatsappBranchesMap.support) {
-    whatsappBranchesMap.support.href = `https://wa.me/201115905060?text=${encodedMessage}`;
+    SITE.applyWhatsAppLink(whatsappBranchesMap.support, "201115905060", waMessage);
   }
 }
 
@@ -112,14 +130,13 @@ if (tiktokLink) {
 
 /**
  * حفظ وتنزيل جهة الاتصال (vCard)
- * يستخدم الملف الثابت contact.vcf الخفيف والمنظم بدلاً من تضمين Base64 الضخم في كود الجافاسكربت
+ * يستخدم الملف الثابت contact.vcf الخفيف والمنظم بدون target="_blank" لتجنب التبويب الفارغ على iOS Safari
  */
 function saveContact() {
   const arabicFileName = `${config.fullName || config.name || "مؤسسة سيد عبيد المتكاملة"}.vcf`;
   const link = document.createElement("a");
   link.href = "contact.vcf";
   link.download = arabicFileName;
-  link.setAttribute("target", "_blank");
   document.body.appendChild(link);
   link.click();
   link.remove();

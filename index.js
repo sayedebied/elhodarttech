@@ -3,24 +3,21 @@
 SITE.applyHeader();
 
 const config = SITE.getConfig();
-
-const encodedMessage = encodeURIComponent(
-  config.whatsappMessage || "السلام عليكم كنت حابب أستفسر عن"
-);
+const waMessage = config.whatsappMessage || "السلام عليكم كنت حابب أستفسر عن";
 
 const whatsappBtn = document.getElementById("whatsappOrderBtn");
 if (whatsappBtn && config.whatsapp) {
-  whatsappBtn.href = `https://wa.me/${config.whatsapp}?text=${encodedMessage}`;
+  SITE.applyWhatsAppLink(whatsappBtn, config.whatsapp, waMessage);
 }
 
 const quickWa = document.getElementById("quickWa");
 if (quickWa && config.whatsapp) {
-  quickWa.href = `https://wa.me/${config.whatsapp}?text=${encodedMessage}`;
+  SITE.applyWhatsAppLink(quickWa, config.whatsapp, waMessage);
 }
 
 const quickCall = document.getElementById("quickCall");
 if (quickCall && config.phone) {
-  quickCall.href = `tel:${config.phone}`;
+  quickCall.href = `tel:${SITE.toE164(config.phone)}`;
 }
 
 const quickMap = document.getElementById("quickMap");

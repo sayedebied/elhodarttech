@@ -6,6 +6,102 @@ const SITE = {
     return {};
   },
 
+  /**
+   * تحويل رقم الهاتف المصري أو الدولي إلى صيغة E.164 القياسية (+20...)
+   */
+  toE164(phone) {
+    const raw = String(phone || "").trim();
+    if (!raw) return "";
+
+    const cleaned = raw.replace(/[^\d+]/g, "");
+    if (!cleaned) return "";
+
+    if (cleaned.startsWith("+")) {
+      return cleaned;
+    }
+
+    const digits = cleaned.replace(/\D/g, "");
+    if (!digits) return "";
+
+    if (digits.startsWith("00")) {
+      return `+${digits.slice(2)}`;
+    }
+    if (digits.startsWith("20") && digits.length >= 12) {
+      return `+${digits}`;
+    }
+    if (digits.startsWith("0") && digits.length === 11) {
+      return `+20${digits.slice(1)}`;
+    }
+    if (digits.length === 10 && digits.startsWith("1")) {
+      return `+20${digits}`;
+    }
+
+    return `+${digits}`;
+  },
+
+  /**
+   * تحويل رقم الهاتف إلى صيغة واتساب الدولية بدون علامة + (مثل 201009770070)
+   */
+  toWaNumber(phone) {
+    const e164 = this.toE164(phone);
+    return e164 ? e164.replace(/^\+/, "") : "";
+  },
+
+  /**
+   * التحقق مما إذا كان الجهاز يعمل بنظام أندرويد
+   */
+  isAndroidDevice(env) {
+    const ua =
+      env && typeof env.userAgent === "string"
+        ? env.userAgent
+        : typeof navigator !== "undefined" && navigator.userAgent
+        ? navigator.userAgent
+        : "";
+    return /Android/i.test(ua);
+  },
+
+  /**
+   * بناء رابط واتساب:
+   * - على Android: يستخدم Android WhatsApp Chooser Intent لاختيار WhatsApp أو WhatsApp Business مع fallback لـ wa.me
+   * - على iOS و Desktop: يستخدم https://wa.me/...
+   */
+  buildWhatsAppUrl(phone, message, env) {
+    const waNumber = this.toWaNumber(phone);
+    if (!waNumber) return "";
+
+    const encodedMsg = message ? encodeURIComponent(message) : "";
+    const fallbackUrl = encodedMsg
+      ? `https://wa.me/${waNumber}?text=${encodedMsg}`
+      : `https://wa.me/${waNumber}`;
+
+    if (this.isAndroidDevice(env)) {
+      const query = encodedMsg
+        ? `phone=${waNumber}&text=${encodedMsg}`
+        : `phone=${waNumber}`;
+      return `intent://send?${query}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`;
+    }
+
+    return fallbackUrl;
+  },
+
+  /**
+   * تطبيق رابط واتساب على عنصر رابط <a> مع ضبط target/rel حسب المنصة
+   */
+  applyWhatsAppLink(anchorEl, phone, message, env) {
+    if (!anchorEl) return;
+    const url = this.buildWhatsAppUrl(phone, message, env);
+    if (!url) return;
+
+    anchorEl.href = url;
+    if (url.startsWith("intent://")) {
+      anchorEl.removeAttribute("target");
+      anchorEl.removeAttribute("rel");
+    } else {
+      anchorEl.target = "_blank";
+      anchorEl.rel = "noopener noreferrer";
+    }
+  },
+
   getCairoTime() {
     const config = this.getConfig();
     const timezone = (config.hours && config.hours.timezone) || "Africa/Cairo";
@@ -132,10 +228,26 @@ const SITE = {
 };
 
 // تحديث حالة العمل تلقائيًا كل دقيقة
-window.addEventListener("DOMContentLoaded", () => {
-  window.setInterval(() => {
-    if (document.getElementById("businessStatus")) {
-      SITE.applyHeader();
-    }
-  }, 60000);
-});
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("DOMContentLoaded", () => {
+    window.setInterval(() => {
+      if (typeof document !== "undefined" && document.getElementById("businessStatus")) {
+        SITE.applyHeader();
+      }
+    }, 60000);
+  });
+
+  // تسجيل Service Worker لدعم العمل أوفلاين والأداء السريع
+  if (
+    typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator &&
+    window.location &&
+    /^https?:$/i.test(window.location.protocol)
+  ) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // تجاهل أخطاء التسجيل في البيئات غير المدعومة
+      });
+    });
+  }
+}

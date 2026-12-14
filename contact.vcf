@@ -1,11 +1,12 @@
 BEGIN:VCARD
 VERSION:3.0
+N;CHARSET=UTF-8:;مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech;;;
 FN;CHARSET=UTF-8:مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech
 ORG;CHARSET=UTF-8:مؤسسة سيد عبيد المتكاملة - ElHoda & RT Tech
 TITLE;CHARSET=UTF-8:حلول الكهرباء والإضاءة والأنظمة الذكية والمراقبة
-TEL;TYPE=WORK,VOICE:01007802888
-TEL;TYPE=WORK,VOICE:01115905060
-TEL;TYPE=WORK,VOICE:01009770070
+TEL;TYPE=WORK,VOICE:+201007802888
+TEL;TYPE=WORK,VOICE:+201115905060
+TEL;TYPE=WORK,VOICE:+201009770070
 TEL;TYPE=CELL,VOICE,MSG:+201009770070
 ADR;TYPE=WORK;CHARSET=UTF-8:;;طريق المنصورية، الكوبري البحري ، بجوار مسجد أولاد سالم، أبو رواش ،كرداسة، الجيزة.;;;;
 URL:https://maps.app.goo.gl/axVzn7anTFBvDVs88?g_st=aw

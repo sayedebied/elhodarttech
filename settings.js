@@ -12,7 +12,7 @@ const SITE_CONFIG = {
   tagline: "حلول ذكية لمستقبل أفضل",
 
   // الشعار المعتمد النهائي (نسخ محسّنة وسريعة التحميل لجميع الشاشات)
-  logo: "client_assets/logo/ultimate-avatar-hero.png",
+  logo: "client_assets/logo/ultimate-avatar-hero.webp",
   logoOriginal: "client_assets/logo/ultimate-logo-transparent.png",
   favicon: "client_assets/logo/favicon-64x64.png",
   favicon32: "client_assets/logo/favicon-32x32.png",
@@ -63,8 +63,8 @@ const SITE_CONFIG = {
   tiktokUrl: "https://www.tiktok.com/@sayed.ebied1",
   youtubeUrl: "",
 
-  // Google Analytics Measurement ID (يُترك فارغًا حتى إنشاء Property خاصة بالعميل)
-  analyticsId: "",
+  // Google Analytics Measurement ID
+  analyticsId: "G-TJMBJ7XQHZ",
 
   // وسائل الدفع والتحويل الإلكتروني
   payments: {
@@ -74,7 +74,7 @@ const SITE_CONFIG = {
       account: "01009770070",
       nameHolder: "elsayed mahmoud",
       note: "تحويل فوري عبر شبكة المدفوعات اللحظية",
-      logo: "instapay_logo.png",
+      logo: "instapay_logo.webp",
       appUrl: "https://ipn.eg/S/syd.mahmoud/instapay/5gJ2be"
     },
     vodafoneCash: {
@@ -83,7 +83,7 @@ const SITE_CONFIG = {
       account: "01009770070",
       nameHolder: "السيد محمود محمد مهدي",
       note: "تحويل لمحفظة فودافون كاش",
-      logo: "vodafone_cash_logo.png",
+      logo: "vodafone_cash_logo.webp",
       appUrl: "https://vf.eg/vfcash?id=mt&qrId=ZrqSPy"
     },
     vodafoneCash2: {
@@ -92,7 +92,7 @@ const SITE_CONFIG = {
       account: "01115905060",
       nameHolder: "محفظة فودافون كاش",
       note: "تحويل لمحفظة فودافون كاش",
-      logo: "vodafone_cash_logo.png",
+      logo: "vodafone_cash_logo.webp",
       appUrl: "https://vf.eg/vfcash?id=mt&qrId=SR4Sw2"
     },
     cibBank: {
@@ -103,7 +103,7 @@ const SITE_CONFIG = {
       note: "تحويل لحساب البنك عبر إنستاباي أو التحويل البنكي",
       copyLabel: "نسخ رقم الحساب",
       appLabel: "فتح إنستاباي",
-      logo: "cib_bank_logo.png",
+      logo: "cib_bank_logo.webp",
       appUrl: "intent://open#Intent;scheme=ipn;package=com.egyptianbanks.instapay;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.egyptianbanks.instapay;end",
       iosAppUrl: "ipn://open",
       appStoreUrl: "https://apps.apple.com/eg/app/instapay-egypt/id1592108795",
