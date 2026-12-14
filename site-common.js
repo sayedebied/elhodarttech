@@ -196,6 +196,93 @@ const SITE = {
     return this.getStatusState().text;
   },
 
+  /**
+   * إدارة الوضع الداكن والفاتح (Dark / Light Mode) مع حفظ اختيار المستخدم
+   */
+  getPreferredTheme() {
+    try {
+      const saved =
+        typeof localStorage !== "undefined" ? localStorage.getItem("theme") : null;
+      if (saved === "dark" || saved === "light") return saved;
+    } catch (_err) {
+      // تجاهل أخطاء localStorage في وضع التصفح الخاص
+    }
+
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    ) {
+      return "dark";
+    }
+    return "light";
+  },
+
+  applyTheme(theme, persist = false) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.setAttribute("data-theme", resolved);
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute(
+          "content",
+          resolved === "dark" ? "#061124" : "#0b1a3d"
+        );
+      }
+
+      const toggleBtn = document.getElementById("themeToggleBtn");
+      if (toggleBtn) {
+        const isDark = resolved === "dark";
+        toggleBtn.setAttribute("aria-pressed", String(isDark));
+        toggleBtn.setAttribute(
+          "aria-label",
+          isDark ? "التبديل إلى الوضع الفاتح" : "تفعيل الوضع الداكن"
+        );
+      }
+    }
+
+    if (persist) {
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem("theme", resolved);
+        }
+      } catch (_err) {
+        // تجاهل أخطاء التخزين
+      }
+    }
+
+    return resolved;
+  },
+
+  toggleTheme() {
+    const current =
+      typeof document !== "undefined" && document.documentElement
+        ? document.documentElement.getAttribute("data-theme")
+        : "light";
+    const next = current === "dark" ? "light" : "dark";
+    return this.applyTheme(next, true);
+  },
+
+  initTheme() {
+    this.applyTheme(this.getPreferredTheme(), false);
+    if (typeof document !== "undefined") {
+      const toggleBtn = document.getElementById("themeToggleBtn");
+      if (toggleBtn && !toggleBtn.dataset.themeBound) {
+        toggleBtn.dataset.themeBound = "1";
+        toggleBtn.addEventListener("click", () => {
+          const next = this.toggleTheme();
+          if (typeof window !== "undefined" && typeof window.trackEvent === "function") {
+            window.trackEvent("theme_changed", {
+              event_category: "ui",
+              theme_mode: next
+            });
+          }
+        });
+      }
+    }
+  },
+
   applyHeader() {
     const config = this.getConfig();
     const nameEl = document.getElementById("businessName");
@@ -224,6 +311,8 @@ const SITE = {
         containerBadge.classList.toggle("is-closed", !state.isOpen);
       }
     }
+
+    this.initTheme();
   }
 };
 

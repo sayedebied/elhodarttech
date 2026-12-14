@@ -81,7 +81,8 @@ button:focus-visible,
   .portal-card,
   .portal-card::before,
   .quick-btn,
-  .badge-status {
+  .badge-status,
+  .theme-toggle-btn {
     transition: none;
   }
 
@@ -1613,4 +1614,198 @@ h3.payment-name {
   .portal-card {
     padding: 22px 20px;
   }
+}
+
+/* =========================================
+   زر تبديل الوضع الداكن (Dark Mode Toggle)
+   ========================================= */
+.account-box {
+  cursor: pointer;
+}
+
+.theme-toggle-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-color);
+  background: var(--brand-gold-light);
+  color: var(--brand-gold-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--border-hover);
+  transform: scale(1.06);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.theme-toggle-btn .icon-sun {
+  display: none;
+}
+
+.theme-toggle-btn .icon-moon {
+  display: block;
+}
+
+html[data-theme="dark"] .theme-toggle-btn .icon-sun {
+  display: block;
+}
+
+html[data-theme="dark"] .theme-toggle-btn .icon-moon {
+  display: none;
+}
+
+/* =========================================
+   الوضع الداكن (Dark Mode - Navy + Gold + Red)
+   ========================================= */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-gold: #f2be4c;
+  --brand-gold-dark: #f5c75c;
+  --brand-gold-light: rgba(234, 175, 55, 0.14);
+  --brand-cyan: #f2be4c;
+  --brand-cyan-dark: #f5c75c;
+  --brand-cyan-light: rgba(234, 175, 55, 0.14);
+  --brand-red-light: rgba(214, 26, 30, 0.18);
+  --accent-green: #34d399;
+  --accent-green-bg: rgba(16, 185, 129, 0.16);
+
+  --bg-page: #061124;
+  --bg-card: #0e1d38;
+  --text-main: #f8fafc;
+  --text-muted: #b8c7dc;
+
+  --border-color: rgba(234, 175, 55, 0.45);
+  --border-hover: #f2be4c;
+
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] body {
+  background: linear-gradient(180deg, #040b18 0%, #071329 50%, #0a1933 100%);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .portal-card,
+html[data-theme="dark"] .tile,
+html[data-theme="dark"] .call-card,
+html[data-theme="dark"] .payment-card,
+html[data-theme="dark"] .card-address,
+html[data-theme="dark"] .quick-btn {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .call-branch,
+html[data-theme="dark"] .account-box,
+html[data-theme="dark"] .payment-fallback {
+  background: #142748;
+  border-color: rgba(234, 175, 55, 0.35);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .call-branch:hover,
+html[data-theme="dark"] .account-box:hover {
+  background: #1a3159;
+  border-color: var(--border-hover);
+}
+
+html[data-theme="dark"] .branch-role,
+html[data-theme="dark"] .account-holder,
+html[data-theme="dark"] .payment-note,
+html[data-theme="dark"] .portal-text p,
+html[data-theme="dark"] .tile span,
+html[data-theme="dark"] .call-card-titles span,
+html[data-theme="dark"] .footer {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .branch-number,
+html[data-theme="dark"] .account-number,
+html[data-theme="dark"] .payment-name,
+html[data-theme="dark"] .portal-text h3,
+html[data-theme="dark"] .tile b,
+html[data-theme="dark"] .call-card-title,
+html[data-theme="dark"] .address-info h3,
+html[data-theme="dark"] .address-info .value,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] h1 {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .brand-en,
+html[data-theme="dark"] .tile-badge,
+html[data-theme="dark"] .branch-call-badge {
+  color: var(--brand-gold-dark);
+}
+
+html[data-theme="dark"] .branch-wa-badge {
+  background: rgba(37, 211, 102, 0.16);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .badge-status {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+html[data-theme="dark"] .badge-status.is-closed {
+  background: rgba(214, 26, 30, 0.18);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html[data-theme="dark"] .btn-copy {
+  background: #162b50;
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .btn-copy:hover {
+  background: #1d3663;
+  border-color: var(--border-hover);
+}
+
+html[data-theme="dark"] .notice-box {
+  background: rgba(234, 175, 55, 0.10);
+  border-color: rgba(234, 175, 55, 0.40);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .notice-box strong {
+  color: var(--brand-gold-dark);
+}
+
+html[data-theme="dark"] .section-line {
+  background: linear-gradient(90deg, rgba(234, 175, 55, 0.45), transparent);
+}
+
+html[data-theme="dark"] .toast {
+  background: #142748;
+  color: #f8fafc;
+  border: 1px solid var(--border-color);
+}
+
+html[data-theme="dark"] .theme-toggle-btn {
+  background: rgba(234, 175, 55, 0.16);
+  color: #f5c75c;
+  border-color: rgba(234, 175, 55, 0.55);
 }

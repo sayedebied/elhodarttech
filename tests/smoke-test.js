@@ -336,6 +336,7 @@ htmlFiles.forEach((file) => {
   assert(html.includes('property="og:image"') && html.includes("og-image.jpg"), `وجود وسوم Open Graph في ${file}`);
   assert(html.includes('name="twitter:card"'), `وجود وسوم Twitter Card في ${file}`);
   assert(html.includes('rel="manifest"'), `ربط manifest.json في ${file}`);
+  assert(html.includes('id="themeToggleBtn"'), `وجود زر تبديل الوضع الداكن (themeToggleBtn) في ${file}`);
   assert(
     html.includes("worker-src 'self'") &&
       html.includes("manifest-src 'self'") &&

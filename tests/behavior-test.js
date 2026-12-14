@@ -101,6 +101,7 @@ assert(
 assert(css.includes(".call-branches-two") && css.includes("repeat(2, 1fr)"), "وجود تنسيق شبكة العمودين لكارت الواتساب (.call-branches-two)");
 assert(css.includes(".branch-wa-badge"), "وجود تنسيق شارة الواتساب (.branch-wa-badge)");
 assert(css.includes(".payment-fallback") && css.includes(".btn-fallback-store"), "وجود تنسيقات واجهة البديل التفاعلي لـ CIB InstaPay");
+assert(css.includes('html[data-theme="dark"]') && css.includes(".theme-toggle-btn"), "وجود تنسيقات الوضع الداكن (Dark Mode) وزر التبديل");
 
 // 6. فحص أبعاد أهداف اللمس (Touch Targets)
 assert(css.includes("min-height: 44px") || css.includes("min-height: 48px"), "أهداف اللمس تلبي معيار الحجم الأدنى (44px)");

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "7.0";
+const CACHE_VERSION = "7.1";
 const CACHE_NAME = `elhodarttech-v${CACHE_VERSION}`;
 
 const PRECACHE_URLS = [
